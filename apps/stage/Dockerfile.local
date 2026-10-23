@@ -1,4 +1,4 @@
-FROM node:lts-alpine
+FROM node:24.22.1-alpine
 
 ARG ASSET_PREFIX
 ENV ASSET_PREFIX=$ASSET_PREFIX
