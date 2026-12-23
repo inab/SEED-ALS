@@ -18,6 +18,7 @@
 		"incremental": true,
 		"noImplicitAny": true /* Enable error reporting for expressions and declarations with an implied `any` type.. */,
 		"strictNullChecks": true /* When type checking, take into account `null` and `undefined`. */,
+		"ignoreDeprecations": "6.0",
 		"baseUrl": "./",
 		"paths": {
 			"@/public": ["./public"],
@@ -35,5 +36,5 @@
 		]
 	},
 	"include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "additional.d.ts"],
-	"exclude": ["node_modules"]
+	"exclude": ["node_modules", "tests"]
 }

@@ -1,0 +1,21 @@
+# Production deployment of the SEED-ALS portal (make prod-up)
+services:
+  stage:
+    build:
+      context: .
+      dockerfile: ./apps/stage/Dockerfile
+    image: stageimage:1.0
+    container_name: stage
+    restart: unless-stopped
+    platform: linux/amd64
+    ports:
+      - "3000:3000"
+    environment:
+      # TODO: set to the team contact email (shown on the error pages)
+      NEXT_PUBLIC_ADMIN_EMAIL: YOUR_ADMIN_EMAIL
+    networks:
+      - platform-network
+
+networks:
+  platform-network:
+    driver: bridge

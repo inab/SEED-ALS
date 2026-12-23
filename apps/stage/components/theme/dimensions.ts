@@ -21,16 +21,22 @@
 
 const dimensions = {
 	navbar: {
-		height: 50,
+		height: 70,
 	},
 	footer: {
-		height: 47,
+		height: 80,
 	},
 	facets: {
 		width: 250,
 	},
 	labIcon: {
-		width: 30,
+		width: 140,
+		height: 40,
+	},
+	breakpoints: {
+		sm: 576,
+		md: 768,
+		lg: 1024,
 	},
 };
 

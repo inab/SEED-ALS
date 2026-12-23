@@ -1,19 +1,12 @@
 import Home from '@/components/pages/home';
-import SystemAlerts from '@/components/SystemAlerts';
 import { createPage } from '../../global/utils/pages';
 
 const HomePage = createPage({
-	getInitialProps: async ({ query, egoJwt }) => {
-		return { query, egoJwt };
+	getInitialProps: async ({ query }) => {
+		return { query };
 	},
-	isPublic: true,
 })(() => {
-	return (
-		<>
-			<SystemAlerts />
-			<Home />
-		</>
-	);
+	return <Home />;
 });
 
 export default HomePage;

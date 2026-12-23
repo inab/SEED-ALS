@@ -1,205 +1,190 @@
 // components/NavBar/NavBar.tsx
 import { css, useTheme } from '@emotion/react';
-import cx from 'classnames';
 import { useRouter } from 'next/router';
-import { createRef, ReactElement } from 'react';
+import { ReactElement, useState } from 'react';
 
-import { getConfig } from '../../global/config';
-import useAuthContext from '../../global/hooks/useAuthContext';
-import {
-	INTERNAL_PATHS,
-	LECTERN_SWAGGER,
-	LOGIN_PATH,
-	LYRIC_SWAGGER,
-	SCORE_SWAGGER,
-	SONG_SWAGGER,
-	USER_PATH,
-} from '../../global/utils/constants';
-import { InternalLink, StyledLinkAsButton } from '../Link';
+import { INTERNAL_PATHS } from '../../global/utils/constants';
+import { InternalLink } from '../Link';
 import defaultTheme from '../theme';
-import UserDropdown from '../UserDropdown';
 
-import labIcon from '@/public/images/navbar-logo.png';
-import DataTablesDropdown from './DataTablesDropdown';
-import DocumentationDropdown from './DocumentationDropdown';
-import Dropdown from './Dropdown';
-import { linkStyles, StyledListLink } from './styles';
-
-export const navBarRef = createRef<HTMLDivElement>();
+const navItems = [
+	{ path: INTERNAL_PATHS.ALS_OVERVIEW, label: 'ALS Overview' },
+	{ path: INTERNAL_PATHS.EGA_EXPLORER, label: 'EGA Explorer' },
+	{ path: INTERNAL_PATHS.DISEASE_MODEL, label: 'Disease Model' },
+	{ path: INTERNAL_PATHS.DATA_SOURCES, label: 'Data Sources' },
+	{ path: INTERNAL_PATHS.ABOUT, label: 'About' },
+];
 
 const NavBar = (): ReactElement => {
 	const router = useRouter();
 	const theme: typeof defaultTheme = useTheme();
-	const { user } = useAuthContext();
-	const { NEXT_PUBLIC_AUTH_PROVIDER, NEXT_PUBLIC_LAB_NAME } = getConfig();
+	const [menuOpen, setMenuOpen] = useState(false);
 
-	const activeLinkStyle = `
-    background-color: ${theme.colors.grey_2};
-    color: ${theme.colors.accent2_dark};
-  `;
+	const NAV_HEIGHT = theme.dimensions.navbar.height;
 
 	return (
 		<div
-			ref={navBarRef}
 			css={css`
 				display: flex;
-				justify-content: flex-start;
-				height: ${theme.dimensions.navbar.height}px;
+				align-items: center;
+				justify-content: space-between;
+				height: ${NAV_HEIGHT}px;
 				background: ${theme.colors.white};
-				background-size: 281px;
-				${theme.shadow.default};
 				position: fixed;
 				top: 0;
 				left: 0;
 				z-index: 666;
 				width: 100%;
-				min-width: 100%;
-				max-width: 100vw;
 				box-sizing: border-box;
+				padding: 0 24px;
+				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 			`}
 		>
-			<div
-				css={css`
-					display: flex;
-					align-items: center;
-					margin-left: 16px;
-					cursor: pointer;
-				`}
-			>
+			{/* Logo */}
+			<div css={css`display: flex; align-items: center; flex-shrink: 0;`}>
 				<InternalLink path={INTERNAL_PATHS.HOME}>
-					<a
-						css={(theme) => css`
-							display: flex;
-							align-items: center;
-							text-decoration: none;
-							${theme.typography.heading};
-							color: ${theme.colors.accent_dark};
-						`}
-					>
+					<a css={css`display: flex; align-items: center; text-decoration: none;`}>
 						<img
-							src={labIcon.src}
-							alt="Prelude Logo"
-							css={css`
-								width: ${theme.dimensions.labIcon.width}px;
-								height: auto;
-								margin-left: 30px;
-								@media (max-width: 425px) {
-									display: none;
-								}
-							`}
+							src="/seed-als/logos/SEED-ALS PNG/logo SEED-ALS_Azul.png"
+							alt="SEED-ALS"
+							css={css`height: ${NAV_HEIGHT}px; width: auto;`}
 						/>
-						<span
-							css={css`
-								color: ${theme.colors.black};
-								padding-left: 30px;
-								white-space: nowrap;
-								@media (max-width: 884px) {
-									display: none;
-								}
-							`}
-						>
-							{NEXT_PUBLIC_LAB_NAME}
-						</span>
 					</a>
 				</InternalLink>
 			</div>
-			<div
-				css={css`
-					display: flex;
-					margin-left: 30px;
-					margin-top: 0px;
-					align-items: center;
-					justify-content: space-between;
-					width: 100%;
-					a {
-						text-decoration: none;
-					}
-				`}
-			>
-				<div
+
+			{/* Right side */}
+			<div css={css`display: flex; align-items: center; height: 100%;`}>
+
+				{/* Desktop nav links */}
+				<nav
 					css={css`
 						display: flex;
 						align-items: center;
 						height: 100%;
-						width: 100%;
-						color: ${theme.colors.black};
+						@media (max-width: ${theme.dimensions.breakpoints.md}px) {
+							display: none;
+						}
 					`}
 				>
-					<DataTablesDropdown />
-					<DocumentationDropdown />
-					<Dropdown
-						css={linkStyles}
-						data={[
-							<a href={LYRIC_SWAGGER} target="_blank" rel="noopener noreferrer">
-								<StyledListLink>Lyric API</StyledListLink>
-							</a>,
-							<a href={LECTERN_SWAGGER} target="_blank" rel="noopener noreferrer">
-								<StyledListLink>Lectern API</StyledListLink>
-							</a>,
-							<a href={SONG_SWAGGER} target="_blank" rel="noopener noreferrer">
-								<StyledListLink className={cx({ active: router.asPath.startsWith(INTERNAL_PATHS.SONG) })}>
-									Song API
-								</StyledListLink>
-							</a>,
-							<a href={SCORE_SWAGGER} target="_blank" rel="noopener noreferrer">
-								<StyledListLink className={cx({ active: router.asPath.startsWith(INTERNAL_PATHS.SCORE) })}>
-									Score API
-								</StyledListLink>
-							</a>,
-						]}
-						label="APIs"
-					/>
-				</div>
+					{navItems.map(({ path, label }) => {
+						const isActive = router.pathname === path;
+						return (
+							<InternalLink key={path} path={path}>
+								<a
+									css={css`
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										height: ${NAV_HEIGHT}px;
+										padding: 0 18px;
+										font-family: 'Geomanist', sans-serif;
+										font-size: 14px;
+										font-weight: ${isActive ? '700' : '400'};
+										letter-spacing: 0.3px;
+										color: ${isActive ? theme.colors.primary : theme.colors.grey_5};
+										text-decoration: none;
+										background-color: ${isActive ? theme.colors.primary_palest : 'transparent'};
+										border-radius: 6px;
+										box-sizing: border-box;
+										transition: color 0.2s, background-color 0.2s;
+										&:hover {
+											color: ${theme.colors.primary};
+											background-color: ${theme.colors.primary_palest};
+										}
+									`}
+								>
+									{label}
+								</a>
+							</InternalLink>
+						);
+					})}
+				</nav>
 
-				{/* Auth Section */}
-				{NEXT_PUBLIC_AUTH_PROVIDER && (
-					<div
-						css={css`
+				{/* Hamburger — hidden on desktop, visible on mobile */}
+				<button
+					onClick={() => setMenuOpen((o) => !o)}
+					aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+					aria-expanded={menuOpen}
+					css={css`
+						display: none;
+						@media (max-width: ${theme.dimensions.breakpoints.md}px) {
 							display: flex;
 							align-items: center;
-							margin-right: 16px;
+							justify-content: center;
+							width: 40px;
+							height: 40px;
+							background: none;
+							border: none;
+							cursor: pointer;
+							border-radius: 6px;
+							color: ${theme.colors.grey_5};
+							font-size: 1.5rem;
+							padding: 0;
+							transition: background 0.15s;
+							&:hover { background: ${theme.colors.grey_1}; }
+						}
+					`}
+				>
+					{menuOpen ? '✕' : '☰'}
+				</button>
+			</div>
+
+			{/* Mobile dropdown */}
+			{menuOpen && (
+				<>
+					<div
+						onClick={() => setMenuOpen(false)}
+						css={css`
+							position: fixed;
+							inset: ${NAV_HEIGHT}px 0 0 0;
+							background: rgba(0, 0, 0, 0.3);
+							z-index: 665;
+						`}
+					/>
+					<nav
+						css={css`
+							position: fixed;
+							top: ${NAV_HEIGHT}px;
+							left: 0;
+							right: 0;
+							background: ${theme.colors.white};
+							box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+							z-index: 666;
+							padding: 8px 0 16px;
 						`}
 					>
-						{user ? (
-							<div
-								css={(theme) => css`
-									width: 195px;
-									height: ${theme.dimensions.navbar.height}px;
-									position: relative;
-									display: flex;
-									${router.pathname === USER_PATH ? activeLinkStyle : ''}
-									&:hover {
-										background-color: ${theme.colors.grey_2};
-									}
-								`}
-							>
-								<UserDropdown />
-							</div>
-						) : (
-							<div
-								css={css`
-									width: 145px;
-									display: flex;
-									align-items: center;
-									justify-content: center;
-								`}
-							>
-								<InternalLink path={LOGIN_PATH}>
-									<StyledLinkAsButton
-										css={(theme) => css`
-											width: 70px;
-											${theme.typography.button};
-											line-height: 20px;
+						{navItems.map(({ path, label }) => {
+							const isActive = router.pathname === path;
+							return (
+								<InternalLink key={path} path={path}>
+									<a
+										onClick={() => setMenuOpen(false)}
+										css={css`
+											display: block;
+											padding: 14px 24px;
+											font-family: 'Geomanist', sans-serif;
+											font-size: 15px;
+											font-weight: ${isActive ? '700' : '400'};
+											color: ${isActive ? theme.colors.primary : theme.colors.grey_5};
+											background-color: ${isActive ? theme.colors.primary_palest : 'transparent'};
+											text-decoration: none;
+											border-left: 3px solid ${isActive ? theme.colors.primary : 'transparent'};
+											transition: background 0.15s, color 0.15s;
+											&:hover {
+												color: ${theme.colors.primary};
+												background-color: ${theme.colors.primary_palest};
+											}
 										`}
 									>
-										Log in
-									</StyledLinkAsButton>
+										{label}
+									</a>
 								</InternalLink>
-							</div>
-						)}
-					</div>
-				)}
-			</div>
+							);
+						})}
+					</nav>
+				</>
+			)}
 		</div>
 	);
 };

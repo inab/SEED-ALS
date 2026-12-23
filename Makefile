@@ -1,71 +1,61 @@
+SHELL := /bin/bash
+
+.PHONY: help dev-up dev-down prod-up prod-down reset nuke
+
 help:
-	@echo "================ Prelude Makefile Commands ================"
+	@echo "================ SEED-ALS Portal Commands ================"
 	@echo ""
-	@echo "Conductor Development Environments:"
-	@echo "  phase0         - Run pre-deployment checks"
-	@echo "  phase1         - Start Phase 1 deployment"
-	@echo "  phase2         - Start Phase 2 deployment"
-	@echo "  phase3         - Start Phase 3 deployment"
-	@echo "  stage-dev      - Start Stage development environment"
+	@echo "Local:"
+	@echo "  dev-up         - Build and start the portal at http://localhost:3000"
+	@echo "  dev-down       - Stop the local portal"
 	@echo ""
-	@echo "Conductor System Management:"
-	@echo "  down           - Gracefully shutdown all containers"
-	@echo "  reset          - DANGER: Remove all containers and volumes (DATA LOSS)"
-	@echo "  restart        - Restart containers for a specific profile"
+	@echo "Production:"
+	@echo "  prod-up        - Build and start the production deployment"
+	@echo "  prod-down      - Stop the production deployment"
 	@echo ""
-	@echo "General Usage:"
-	@echo "  make help      - Show this help message"
-	@echo "  make <command> - Run a specific command"
+	@echo "Cleanup:"
+	@echo "  reset          - DANGER: Remove the local container and its volumes"
+	@echo "  nuke           - DANGER: Same as reset, and also remove the image"
 	@echo ""
-	@echo "==============================================================="
+	@echo "=========================================================="
 
-# Run pre-deployment checks
-phase0:
-	@echo "Running Pre-deployment checks..."
-	chmod +x ./apps/conductor/scripts/deployments/phase0.sh
-	./apps/conductor/scripts/deployments/phase0.sh 
+# Build and start the portal locally
+dev-up:
+	@echo "Building and starting the portal at http://localhost:3000 ..."
+	docker compose -f docker-compose.yml up -d --build
 
-# Start Phase One deployment
-phase1:
-	@echo "Starting Phase 1 development environment..."
-	PROFILE=phase1 docker compose -f ./docker-compose.yml --profile phase1 up --attach conductor 
+# Stop the local portal
+dev-down:
+	@echo "Stopping the local portal..."
+	docker compose -f docker-compose.yml down
 
-# Start Phase Two deployment
-phase2:
-	@echo "Starting Phase 2 development environment..."
-	PROFILE=phase2 docker compose -f ./docker-compose.yml --profile phase2 up --attach conductor
+# Start production deployment
+prod-up:
+	@echo "Building and starting production stage..."
+	docker compose -f docker-compose.prod.yml build stage
+	docker compose -f docker-compose.prod.yml up -d
 
-# Start Phase Three deployment
-phase3:
-	@echo "Starting Phase 3 development environment..."
-	PROFILE=phase3 docker compose -f ./docker-compose.yml --profile phase3 up --attach conductor 
+# Stop production deployment
+prod-down:
+	@echo "Stopping production stage..."
+	docker compose -f docker-compose.prod.yml down
 
-# Start Stage devepment deployment
-stage-dev:
-	@echo "Starting Stage development environment..."
-	PROFILE=stageDev docker compose -f ./docker-compose.yml --profile stageDev up --attach conductor
-
-# Gracefully shutdown all containers while preserving volumes
-down:
-	@echo "Shutting down all running containers..."
-	PROFILE=default docker compose -f ./docker-compose.yml --profile default down
-
-# Restart containers and run deployment scripts for a specific profile
-restart:
-	@echo "Restarting containers with fresh deployment..."
-	@read -p "Enter profile to restart (phase1, phase2, phase3, stageDev): " profile; \
-	echo "Shutting down containers..."; \
-	PROFILE=$$profile docker compose -f ./docker-compose.yml --profile $$profile down; \
-	echo "Starting containers with profile $$profile..."; \
-	PROFILE=$$profile docker compose -f ./docker-compose.yml --profile $$profile up --attach conductor
-
-# Shutdown all containers and remove all volumes (Deletes all data)
+# Remove the container and its volumes
 reset:
-	@echo "\033[1;33mWarning:\033[0m This will remove all containers AND their volumes. Data will be lost."
+	@echo "Warning: This will remove the container and its volumes."
 	@read -p "Are you sure you want to continue? [y/N] " confirm; \
 	if [ "$$confirm" = "y" ] || [ "$$confirm" = "Y" ]; then \
-		PROFILE=default docker compose -f ./docker-compose.yml --profile default down -v ; \
+		docker compose -f docker-compose.yml down -v; \
 	else \
 		echo "Operation cancelled"; \
 	fi
 
+# Remove the container, its volumes AND the image
+nuke:
+	@echo "DANGER: This will remove the container, its volumes AND the Docker image."
+	@read -p "Are you absolutely sure? [y/N] " confirm; \
+	if [ "$$confirm" = "y" ] || [ "$$confirm" = "Y" ]; then \
+		docker compose -f docker-compose.yml down -v --rmi all; \
+	else \
+		echo "Operation cancelled"; \
+	fi

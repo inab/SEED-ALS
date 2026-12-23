@@ -1,181 +1,109 @@
-# Prelude - Version 1.0.0-beta
+# SEED-ALS Portal
 
-Prelude is a toolkit for the planning and development stages of Overture data platform implementation. It helps teams incrementally build and validate platform requirements.
+Web portal developed by the [Barcelona Supercomputing Center (BSC)](https://www.bsc.es/) as part of the SEED-ALS project.
 
-> [!IMPORTANT]
-> Prelude is not intended for production environments. It serves as a preparatory tool to ensure successful production deployments.
+It is a reference portal on **Amyotrophic Lateral Sclerosis (ALS)**. It brings together biomedical knowledge about the disease, public metadata of ALS genomic studies and, in the future, the results of the project's machine learning analyses.
 
-We welcome feedback and suggestions—please share them via [our ideas forum](https://github.com/overture-stack/docs/discussions/new?category=ideas).
+- **Portal**: https://seed-als.bsc.es/
+- **Project website**: https://seed-als.es/
 
-## Getting Started
+## Sections
 
-You will need:
+| Section | Content |
+|---------|---------|
+| **ALS Overview** | Disease description, phenotypes, genes, disease models and disease hierarchy |
+| **EGA Explorer** | Searchable table of public ALS studies and their datasets, with links to EGA to request access |
+| **Disease Model** | Interactive protein–protein interaction network of ALS-associated genes (temporary placeholder until the machine learning results are available) |
+| **Data Sources** | Description of the data sources and their access model |
+| **About** | Project, team, funding and contact information |
 
-- **Docker Desktop 4.39.0+** with:
-  - 8-core CPU minimum
-  - 8 GB memory
-  - 2 GB swap
-  - 64 GB virtual disk
-- **Node.js 20.18.1+ and npm 9+**
-- **Linux/macOS environment**
+## Data sources
 
-> [!NOTE] **Windows Users:** Please use WSL2 with a Bash terminal for all commands in this documentation. Prelude is not supported on native Windows environments.
+| Source | Data | How the portal gets it |
+|--------|------|------------------------|
+| [Monarch Initiative](https://monarchinitiative.org/) | Disease, phenotype, gene and model associations | Live requests to the Monarch API from the browser |
+| [European Genome-phenome Archive (EGA)](https://ega-archive.org/) | Public metadata of ALS studies and datasets | Static file `apps/stage/public/data/ega-studies.json` |
+| [BioGRID](https://thebiogrid.org/) | Human protein–protein interactions | Static file `apps/stage/public/data/ppi-network.json` |
 
-Run the pre-deployment check to verify your environment:
+The portal only shows public data. It does not store or give access to controlled-access data.
+
+## Deployment
+
+### With Docker
+
+Requires Docker with Docker Compose, and `make`.
 
 ```bash
-make phase0
+git clone https://github.com/inab/SEED-ALS.git
+cd SEED-ALS
 ```
 
-The CLI will provide you with instructions on next steps.
+| Environment | Start | Stop |
+|-------------|-------|------|
+| Development | `make dev-up` | `make dev-down` |
+| Production | `make prod-up` | `make prod-down` |
 
-## Development Phases
+The portal is available on port 3000 (http://localhost:3000). Run `make help` to see all the available commands.
 
-Prelude is structured into four incremental phases:
+### With Node.js
 
-![Development Phases](apps/stage/public/docs/images/preludeOverview.png "Prelude Development Phases")
+Requires Node.js 24. This option reloads the page when the code changes.
 
-| **Phase**                               | **Focus**                                           | **Components**                                  |
-| --------------------------------------- | --------------------------------------------------- | ----------------------------------------------- |
-| **Phase 0:** Pre-Deployment Check       | Making sure you have all the required prerequisites | Docker, appropriate resources for docker & Node |
-| **Phase 1:** Data Exploration & Theming | Data visualization in the portal                    | Elasticsearch, Arranger, Stage                  |
-| **Phase 2:** Tabular Data Management    | Backend data storage and validation                 | Lyric, Lectern, Postgres, MongoDB               |
-| **Phase 3:** File Management            | File storage and metadata tracking                  | Song, Score, Object Storage                     |
-| **_Phase 4:_** Identity & Access        | Security and user management                        | Keycloak integration                            |
+```bash
+cd apps/stage
+npm install
+npm run dev
+```
 
-**Phase 4** will be implemented in a future release.
+### Tests
 
-## Supplemental Tools
+```bash
+cd apps/stage
+npm test
+```
 
-### Composer
+## Updating the data
 
-Transforms your data (CSV or JSON) into base Overture configurations including Elasticsearch Mappings, Arranger UI Configs, Lectern Dictionary and Schema, Song Schema. This utility greatly reduces tedious manual configurations.
+Run these commands from the root of the repository, then commit the updated files.
 
-Depending on the command Composer can input CSV or JSON file(s) that represent your data and output the following:
+### EGA studies
 
-| Output                            | Purpose                                                              |
-| --------------------------------- | -------------------------------------------------------------------- |
-| **Elasticsearch Mappings**        | Defines the structure and indexing settings for your data            |
-| **Arranger UI Configs**           | Configures the user interface for data exploration and visualization |
-| **Lectern Dictionary and Schema** | Creates data dictionaries and schemas for tabular data               |
-| **Song Schema**                   | Generates schema configurations for file metadata                    |
+The studies shown in the portal are listed in `ALS_EGA_ACCESSION_IDS`, in `apps/stage/global/utils/constants.ts`.
 
-### Conductor
+1. Look for new or removed ALS studies in EGA:
 
-Conductor runs the automated deployments from the `/apps/conductor/scripts` directory. It can also be run as a command line client made to streamline interactions with various Overture API endpoints.
-
-As summary of command line client interactions is provided in the table below:
-
-| Feature                      | Description                                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **CSV to Elasticsearch ETL** | Validate, transform and load CSV data to a specified elasticsearch index.                                  |
-| **Configuration Management** | Submit dictionaries to Lectern, Register Lectern dictionaries with Lyric, Update Song Schema and study Ids |
-| **Data Management**          | Upload tabular data to Lyric, Upload and publish file data and metadata.                                   |
-
-### Deployment specific Make Commands
-
-| Phase         | Description                                                     | Command          |
-| ------------- | --------------------------------------------------------------- | ---------------- |
-| **Phase 0**   | Pre-Deployment Check                                            | `make phase0`    |
-| **Phase 1**   | Data Exploration & Theming                                      | `make phase1`    |
-| **Phase 2**   | Tabular Data Management                                         | `make phase2`    |
-| **Phase 3**   | File Management                                                 | `make phase3`    |
-| **Stage Dev** | Run Stage in development mode                                   | `make stage-dev` |
-| **Restart**   | Restart containers for a specific profile while preserving data | `make restart`   |
-| **Reset**     | Reset all containers and volumes                                | `make reset`     |
-
-## Accessing the Portal
-
-Once running, you can access the portal at: [http://localhost:3000](http://localhost:3000)
-
-The documentation found on the portal and within the `/docs` folder is organized into phases matching the Prelude development workflow:
-
-- **Introduction**: Overview of the Prelude toolkit and its components
-- **Phase One**: Data Exploration & Theming (Elasticsearch, Arranger, Stage)
-- **Phase Two**: Tabular Data Management (Lyric, Lectern, Postgres, MongoDB)
-- **Phase Three**: File Management (Song, Score, Object Storage)
-- **Phase Four**: Identity & Access (Coming in future release)
-- **Support**: How to get help and contribute
-
-## Development
-
-### Local Development Environment
-
-To modify the documentation portal itself:
-
-1. Clone the repository
-2. Install dependencies:
    ```bash
-   cd apps/stage
-   npm install
-   ```
-3. Run the development server:
-   ```bash
-   npm run dev
+   node .github/scripts/update-ega-als-ids.js
    ```
 
-### Updating Documentation Content
+2. Review the results and update `ALS_EGA_ACCESSION_IDS`.
+3. Regenerate `ega-studies.json`:
 
-Documentation content is stored as Markdown files in the `public/docs` directory. To add or update content:
+   ```bash
+   node .github/scripts/generate-ega-static-data.js
+   ```
 
-1. Files are prefixed with numbers (`00-`, `01-`, etc.) to control ordering
-2. Each file should start with a top-level heading (`# Title`)
-3. Place images in `public/docs/images/`
-4. Use standard Markdown syntax for formatting
+### Protein–protein interaction network
 
-## Project Structure
+1. Download `BIOGRID-ORGANISM-Homo_sapiens-LATEST.tab2.zip` from [BioGRID](https://downloads.thebiogrid.org/BioGRID/Latest-Release/) and unzip it.
+2. Regenerate `ppi-network.json`:
 
-The project follows a modular structure with two main applications: Conductor (for data management) and Stage (for the front-end portal).
+   ```bash
+   node scripts/biogrid/preprocess-ppi.mjs <path-to-biogrid-file.txt>
+   ```
 
-```
-├── apps/
-│   ├── composer/                 # Config generation tool
-│   │   └── src/                  # Source code
-│   │       ├── cli/              # CLI interface
-│   │       ├── commands/         # Command implementations
-│   │       ├── services/         # Core functions for config generation
-│   │       └── utils/            # Utility functions
-│   │
-│   ├── conductor/                # Data management tool
-│   │   ├── src/                  # Source code
-│   │   │   ├── cli/              # CLI interface
-│   │   │   ├── commands/         # Command implementations
-│   │   │   ├── services/         # Core services (ES, Lectern, etc.)
-│   │   │   └── utils/            # Utility functions
-│   │   ├── configs/              # Configuration files
-│   │   │   ├── arrangerConfigs/  # Arranger UI configurations
-│   │   │   ├── elasticsearchConfigs/ # Elasticsearch mappings
-│   │   │   ├── lecternDictionaries/ # Data dictionaries
-│   │   │   └── songSchemas/      # Song schemas
-│   │   └── scripts/              # Deployment and service scripts
-│   │       ├── deployments/      # Phase deployment scripts
-│   │       └── services/         # Service management scripts
-│   │
-│   └── stage/                    # Frontend portal
-│       ├── components/
-│       │   ├── pages/            # Page-specific components
-│       │   └── theme/            # Theming
-│       ├── pages/                # Next.js pages
-│       └── public/               # Static assets
-│           └── docs/             # Markdown documentation files
-│               └── images/       # Documentation images
-│
-├── configs/                      # Symlink to conductor configs
-├── data/                         # Data files
-└── docs/                         # Symlink to Stage docs
-```
+## Repository structure
 
-## Windows Support
+| Path | Content |
+|------|---------|
+| `apps/stage/` | Web portal (Next.js, React, TypeScript, Emotion) |
+| `apps/stage/public/data/` | Static data files (EGA and BioGRID) |
+| `scripts/biogrid/` | Script that generates the interaction network |
+| `.github/` | Scripts and workflow to update the EGA data |
+| `docker-compose.yml`, `docker-compose.prod.yml` | Local and production deployments |
 
-Prelude is designed to run in Linux/macOS environments. Windows users should:
+## License
 
-1. Install [WSL2 (Windows Subsystem for Linux)](https://learn.microsoft.com/en-us/windows/wsl/install)
-2. Use Ubuntu or another Linux distribution within WSL2
-3. Run all Prelude commands from the Bash terminal in your WSL2 environment
-4. Install Docker Desktop with WSL2 integration enabled
+Distributed under the [GNU Affero General Public License v3.0](LICENCE).
 
-WSL2 provides a full Linux kernel and compatibility layer, allowing you to run Prelude's Linux commands without modification.
-
-## Support
-
-For assistance, reach out via the [community support channels](https://docs.overture.bio/community/support), for private inquiries email us at [contact@overture.bio](mailto:contact@overture.bio).
+The portal is built on [Stage](https://github.com/overture-stack/stage), the web portal of the [Overture](https://www.overture.bio/) platform.

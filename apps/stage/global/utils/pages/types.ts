@@ -28,19 +28,8 @@ export type GetInitialPropsContext = NextPageContext & {
 	};
 };
 
-export type ClientSideGetInitialPropsContext = {
-	pathname: GetInitialPropsContext['pathname'];
-	query: GetInitialPropsContext['query'];
-	asPath?: GetInitialPropsContext['asPath'];
-};
-
-type GetInitialPropsContextWithEgo = GetInitialPropsContext & {
-	egoJwt?: string;
-};
-
 export type PageConfigProps = {
-	getInitialProps: (args: GetInitialPropsContextWithEgo) => Promise<any>;
-	isPublic?: boolean;
+	getInitialProps: (args: GetInitialPropsContext) => Promise<any>;
 };
 
 export type PageWithConfig = PageConfigProps & ComponentType;

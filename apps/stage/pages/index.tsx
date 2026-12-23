@@ -24,7 +24,6 @@ import HomePage from './home';
 
 const LandingPage = createPage({
 	getInitialProps: async () => null,
-	isPublic: true,
 })(HomePage);
 
 export default LandingPage;
