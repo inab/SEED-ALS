@@ -1,16 +1,11 @@
 // components/NavBar/NavBar.tsx
 import { css, useTheme } from '@emotion/react';
 import { useRouter } from 'next/router';
-import { createRef, ReactElement, useState } from 'react';
+import { ReactElement, useState } from 'react';
 
-import { getConfig } from '../../global/config';
-import useAuthContext from '../../global/hooks/useAuthContext';
-import { INTERNAL_PATHS, LOGIN_PATH } from '../../global/utils/constants';
-import { InternalLink, StyledLinkAsButton } from '../Link';
+import { INTERNAL_PATHS } from '../../global/utils/constants';
+import { InternalLink } from '../Link';
 import defaultTheme from '../theme';
-import UserDropdown from '../UserDropdown';
-
-export const navBarRef = createRef<HTMLDivElement>();
 
 const navItems = [
 	{ path: INTERNAL_PATHS.ALS_OVERVIEW, label: 'ALS Overview' },
@@ -23,15 +18,12 @@ const navItems = [
 const NavBar = (): ReactElement => {
 	const router = useRouter();
 	const theme: typeof defaultTheme = useTheme();
-	const { user } = useAuthContext();
-	const { NEXT_PUBLIC_AUTH_PROVIDER } = getConfig();
 	const [menuOpen, setMenuOpen] = useState(false);
 
 	const NAV_HEIGHT = theme.dimensions.navbar.height;
 
 	return (
 		<div
-			ref={navBarRef}
 			css={css`
 				display: flex;
 				align-items: center;
@@ -108,45 +100,6 @@ const NavBar = (): ReactElement => {
 						);
 					})}
 				</nav>
-
-				{/* Auth — hidden, functionality preserved */}
-				{NEXT_PUBLIC_AUTH_PROVIDER && (
-					<div css={css`display: none; align-items: center; margin-left: 16px;`}>
-						{user ? (
-							<div
-								css={(theme) => css`
-									width: 195px;
-									height: ${theme.dimensions.navbar.height}px;
-									position: relative;
-									display: flex;
-									&:hover { background-color: ${theme.colors.grey_1}; }
-								`}
-							>
-								<UserDropdown />
-							</div>
-						) : (
-							<InternalLink path={LOGIN_PATH}>
-								<StyledLinkAsButton
-									css={css`
-										font-family: 'Geomanist', sans-serif;
-										font-size: 13px;
-										font-weight: 700;
-										padding: 6px 20px;
-										border-radius: 4px;
-										background-color: ${theme.colors.primary};
-										color: ${theme.colors.white};
-										border: none;
-										cursor: pointer;
-										transition: background-color 0.2s;
-										&:hover { background-color: ${theme.colors.primary_light}; }
-									`}
-								>
-									Log in
-								</StyledLinkAsButton>
-							</InternalLink>
-						)}
-					</div>
-				)}
 
 				{/* Hamburger — hidden on desktop, visible on mobile */}
 				<button

@@ -33,11 +33,4 @@ const PlatformAdminContact = () => {
 	return <Component href={`mailto:${NEXT_PUBLIC_ADMIN_EMAIL}`}>platform administrator</Component>;
 };
 
-export const GenericHelpMessage = () => (
-	<span>
-		If the problem persists, please contact the <PlatformAdminContact /> for help troubleshooting
-		the issue.
-	</span>
-);
-
 export default PlatformAdminContact;
