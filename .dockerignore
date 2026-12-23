@@ -1,0 +1,11 @@
+# The Docker build context is the repository root
+.git
+.github
+tmp
+**/node_modules
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/.DS_Store
