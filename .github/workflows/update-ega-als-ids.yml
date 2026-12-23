@@ -1,8 +1,9 @@
 name: Update EGA ALS Accession IDs
 
 on:
-  schedule:
-    - cron: '0 8 1 * *'  # 1st of every month at 08:00 UTC
+  # Monthly run disabled for now, manual trigger only
+  # schedule:
+  #   - cron: '0 8 1 * *'  # 1st of every month at 08:00 UTC
   workflow_dispatch:      # allow manual trigger from GitHub UI
 
 jobs:
