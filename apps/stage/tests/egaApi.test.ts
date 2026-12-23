@@ -1,19 +1,6 @@
-import { fetchAlsStudies, fetchStudyDatasets } from '@/global/services/egaApi';
+import type * as EgaApi from '@/global/services/egaApi';
 
-const mockStudies = [
-	{
-		accession_id: 'EGAS00001000001',
-		title: 'ALS Study 1',
-		abstract: 'An ALS study abstract.',
-		description: null,
-		study_type: 'Case-Control',
-		pubmed_ids: null,
-		external_links: null,
-		is_released: true,
-		released_date: '2020-01-01',
-		is_deprecated: false,
-	},
-];
+const STATIC_DATA_URL = '/data/ega-studies.json';
 
 const mockDatasets = [
 	{
@@ -32,8 +19,33 @@ const mockDatasets = [
 	},
 ];
 
+const mockStudy = {
+	accession_id: 'EGAS00001000001',
+	title: 'ALS Study 1',
+	abstract: 'An ALS study abstract.',
+	description: null,
+	study_type: 'Case-Control',
+	pubmed_ids: null,
+	external_links: null,
+	is_released: true,
+	released_date: '2020-01-01',
+	is_deprecated: false,
+};
+
+// Shape of public/data/ega-studies.json: each study carries its datasets
+const mockStaticData = [{ ...mockStudy, datasets: mockDatasets }];
+
+const okResponse = () => ({ ok: true, json: async () => mockStaticData });
+const errorResponse = () => ({ ok: false, status: 404, statusText: 'Not Found' });
+
+// egaApi caches the static file at module level, so each test loads a fresh copy of the module
+let egaApi: typeof EgaApi;
+
 beforeEach(() => {
 	global.fetch = jest.fn();
+	jest.isolateModules(() => {
+		egaApi = require('@/global/services/egaApi');
+	});
 });
 
 afterEach(() => {
@@ -41,51 +53,66 @@ afterEach(() => {
 });
 
 describe('fetchAlsStudies', () => {
-	it('returns studies array on success', async () => {
-		(global.fetch as jest.Mock).mockResolvedValueOnce({
-			ok: true,
-			json: async () => mockStudies,
-		});
+	it('returns studies without their datasets', async () => {
+		(global.fetch as jest.Mock).mockResolvedValueOnce(okResponse());
 
-		const result = await fetchAlsStudies();
+		const result = await egaApi.fetchAlsStudies();
 
-		expect(global.fetch).toHaveBeenCalledWith('/api/ega/studies');
-		expect(result).toEqual(mockStudies);
+		expect(global.fetch).toHaveBeenCalledWith(STATIC_DATA_URL);
+		expect(result).toEqual([mockStudy]);
 	});
 
 	it('throws on non-ok response', async () => {
-		(global.fetch as jest.Mock).mockResolvedValueOnce({
-			ok: false,
-			status: 500,
-			statusText: 'Internal Server Error',
-		});
+		(global.fetch as jest.Mock).mockResolvedValueOnce(errorResponse());
 
-		await expect(fetchAlsStudies()).rejects.toThrow('EGA API error: 500 Internal Server Error');
+		await expect(egaApi.fetchAlsStudies()).rejects.toThrow('EGA static data error: 404 Not Found');
 	});
 });
 
 describe('fetchStudyDatasets', () => {
-	it('returns datasets array on success', async () => {
-		(global.fetch as jest.Mock).mockResolvedValueOnce({
-			ok: true,
-			json: async () => mockDatasets,
-		});
+	it('returns the datasets of the requested study', async () => {
+		(global.fetch as jest.Mock).mockResolvedValueOnce(okResponse());
 
-		const result = await fetchStudyDatasets('EGAS00001000001');
+		const result = await egaApi.fetchStudyDatasets('EGAS00001000001');
 
-		expect(global.fetch).toHaveBeenCalledWith('/api/ega/study-datasets/EGAS00001000001');
+		expect(global.fetch).toHaveBeenCalledWith(STATIC_DATA_URL);
 		expect(result).toEqual(mockDatasets);
 	});
 
-	it('throws on non-ok response', async () => {
-		(global.fetch as jest.Mock).mockResolvedValueOnce({
-			ok: false,
-			status: 404,
-			statusText: 'Not Found',
-		});
+	it('returns an empty array for an unknown study', async () => {
+		(global.fetch as jest.Mock).mockResolvedValueOnce(okResponse());
 
-		await expect(fetchStudyDatasets('EGAS00001000001')).rejects.toThrow(
-			'EGA API error: 404 Not Found for /studies/EGAS00001000001/datasets',
+		const result = await egaApi.fetchStudyDatasets('EGAS99999999999');
+
+		expect(result).toEqual([]);
+	});
+
+	it('throws on non-ok response', async () => {
+		(global.fetch as jest.Mock).mockResolvedValueOnce(errorResponse());
+
+		await expect(egaApi.fetchStudyDatasets('EGAS00001000001')).rejects.toThrow(
+			'EGA static data error: 404 Not Found',
 		);
+	});
+});
+
+describe('static data cache', () => {
+	it('fetches the static file only once for concurrent and later calls', async () => {
+		(global.fetch as jest.Mock).mockResolvedValue(okResponse());
+
+		await Promise.all([egaApi.fetchAlsStudies(), egaApi.fetchStudyDatasets('EGAS00001000001')]);
+		await egaApi.fetchAlsStudies();
+
+		expect(global.fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('retries after a failed load instead of caching the error', async () => {
+		(global.fetch as jest.Mock).mockResolvedValueOnce(errorResponse()).mockResolvedValueOnce(okResponse());
+
+		await expect(egaApi.fetchAlsStudies()).rejects.toThrow('EGA static data error: 404 Not Found');
+		const result = await egaApi.fetchAlsStudies();
+
+		expect(global.fetch).toHaveBeenCalledTimes(2);
+		expect(result).toEqual([mockStudy]);
 	});
 });

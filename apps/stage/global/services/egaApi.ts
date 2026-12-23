@@ -6,16 +6,22 @@ let cachedStudies: Promise<EgaStudyWithDatasets[]> | null = null;
 
 /**
  * Loads the static EGA studies+datasets file once and caches the in-flight
- * promise so concurrent callers share the same fetch.
+ * promise so concurrent callers share the same fetch. A failed load is not
+ * cached, so the next call retries.
  */
 function loadStaticData(): Promise<EgaStudyWithDatasets[]> {
 	if (!cachedStudies) {
-		cachedStudies = fetch(EGA_STATIC_DATA_URL).then((response) => {
-			if (!response.ok) {
-				throw new Error(`EGA static data error: ${response.status} ${response.statusText}`);
-			}
-			return response.json();
-		});
+		cachedStudies = fetch(EGA_STATIC_DATA_URL)
+			.then((response) => {
+				if (!response.ok) {
+					throw new Error(`EGA static data error: ${response.status} ${response.statusText}`);
+				}
+				return response.json();
+			})
+			.catch((error) => {
+				cachedStudies = null;
+				throw error;
+			});
 	}
 
 	return cachedStudies;

@@ -22,21 +22,10 @@
 import React from 'react';
 import Head from 'next/head';
 import { ThemeProvider } from '@emotion/react';
-import { AuthProvider } from '../global/hooks/useAuthContext';
-import { PageContext } from '../global/hooks/usePageContext';
-import { ClientSideGetInitialPropsContext } from '../global/utils/pages/types';
 
 import defaultTheme from './theme';
 
-const Root = ({
-	children,
-	pageContext,
-	session,
-}: {
-	children: React.ReactElement;
-	pageContext: ClientSideGetInitialPropsContext;
-	session: any;
-}) => {
+const Root = ({ children }: { children: React.ReactElement }) => {
 	return (
 		<>
 			<Head>
@@ -62,11 +51,7 @@ const Root = ({
       `}
 			</style>
 
-			<AuthProvider session={session}>
-				<PageContext.Provider value={pageContext}>
-					<ThemeProvider theme={defaultTheme}>{children}</ThemeProvider>
-				</PageContext.Provider>
-			</AuthProvider>
+			<ThemeProvider theme={defaultTheme}>{children}</ThemeProvider>
 		</>
 	);
 };
