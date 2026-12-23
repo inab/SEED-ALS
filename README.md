@@ -1,65 +1,109 @@
-# Search & Exploration Demo
+# SEED-ALS Portal
 
-An interactive demo environment showcasing Overture's search and exploration services. This demo provides a local environment to explore Arranger search components within the Stage portal UI.
+Web portal developed by the [Barcelona Supercomputing Center (BSC)](https://www.bsc.es/) as part of the SEED-ALS project.
 
-<p align="center">
-   <img src="https://github.com/user-attachments/assets/32c5c20e-e786-4a2a-9e15-5aca3effe7a0" alt="Search & Explore Demo" width="800">
-</p>
+It is a reference portal on **Amyotrophic Lateral Sclerosis (ALS)**. It brings together biomedical knowledge about the disease, public metadata of ALS genomic studies and, in the future, the results of the project's machine learning analyses.
 
-1. **Clone this repository:**
+- **Portal**: https://seed-als.bsc.es/
+- **Project website**: https://seed-als.es/
+
+## Sections
+
+| Section | Content |
+|---------|---------|
+| **ALS Overview** | Disease description, phenotypes, genes, disease models and disease hierarchy |
+| **EGA Explorer** | Searchable table of public ALS studies and their datasets, with links to EGA to request access |
+| **Disease Model** | Interactive protein–protein interaction network of ALS-associated genes (temporary placeholder until the machine learning results are available) |
+| **Data Sources** | Description of the data sources and their access model |
+| **About** | Project, team, funding and contact information |
+
+## Data sources
+
+| Source | Data | How the portal gets it |
+|--------|------|------------------------|
+| [Monarch Initiative](https://monarchinitiative.org/) | Disease, phenotype, gene and model associations | Live requests to the Monarch API from the browser |
+| [European Genome-phenome Archive (EGA)](https://ega-archive.org/) | Public metadata of ALS studies and datasets | Static file `apps/stage/public/data/ega-studies.json` |
+| [BioGRID](https://thebiogrid.org/) | Human protein–protein interactions | Static file `apps/stage/public/data/ppi-network.json` |
+
+The portal only shows public data. It does not store or give access to controlled-access data.
+
+## Deployment
+
+### With Docker
+
+Requires Docker with Docker Compose, and `make`.
+
+```bash
+git clone https://github.com/inab/SEED-ALS.git
+cd SEED-ALS
+```
+
+| Environment | Start | Stop |
+|-------------|-------|------|
+| Development | `make dev-up` | `make dev-down` |
+| Production | `make prod-up` | `make prod-down` |
+
+The portal is available on port 3000 (http://localhost:3000). Run `make help` to see all the available commands.
+
+### With Node.js
+
+Requires Node.js 24. This option reloads the page when the code changes.
+
+```bash
+cd apps/stage
+npm install
+npm run dev
+```
+
+### Tests
+
+```bash
+cd apps/stage
+npm test
+```
+
+## Updating the data
+
+Run these commands from the root of the repository, then commit the updated files.
+
+### EGA studies
+
+The studies shown in the portal are listed in `ALS_EGA_ACCESSION_IDS`, in `apps/stage/global/utils/constants.ts`.
+
+1. Look for new or removed ALS studies in EGA:
 
    ```bash
-   git clone https://github.com/overture-stack/prelude.git -b demo/exploration &&
-   cd prelude
+   node .github/scripts/update-ega-als-ids.js
    ```
 
-2. **Run the automated setup:**
+2. Review the results and update `ALS_EGA_ACCESSION_IDS`.
+3. Regenerate `ega-studies.json`:
+
    ```bash
-   make demo
+   node .github/scripts/generate-ega-static-data.js
    ```
-   The portal will automatically open in your browser once deployment is complete.
 
-> [!IMPORTANT]
-> **Windows Users:** Use WSL2 with a Bash terminal for all make commands. This setup is not supported on native Windows environments. See the note below for more details.
+### Protein–protein interaction network
 
-## Architecture
+1. Download `BIOGRID-ORGANISM-Homo_sapiens-LATEST.tab2.zip` from [BioGRID](https://downloads.thebiogrid.org/BioGRID/Latest-Release/) and unzip it.
+2. Regenerate `ppi-network.json`:
 
-1. **Demo Data ETL**: CSV files with demo data are processed by Conductor
-2. **Indexing**: Data is indexed in Elasticsearch
-3. **Querying**: Arranger queries Elasticsearch via GraphQL
-4. **Portal UI**: Arranger search components in the Stage portal UI provide real-time filtering and exploration
+   ```bash
+   node scripts/biogrid/preprocess-ppi.mjs <path-to-biogrid-file.txt>
+   ```
 
-![Search & Exploration Architecture](/apps/stage/public/docs/images/search&exploration.png)
+## Repository structure
 
-### Custom Integrations
+| Path | Content |
+|------|---------|
+| `apps/stage/` | Web portal (Next.js, React, TypeScript, Emotion) |
+| `apps/stage/public/data/` | Static data files (EGA and BioGRID) |
+| `scripts/biogrid/` | Script that generates the interaction network |
+| `.github/` | Scripts and workflow to update the EGA data |
+| `docker-compose.yml`, `docker-compose.prod.yml` | Local and production deployments |
 
-This architecture can be built on top of any existing databases with a relatively simple indexing script that extracts, transforms, and loads your data into Elasticsearch.
+## License
 
-![Custom Build](/apps/stage/public/docs/images/platformintegration.png)
+Distributed under the [GNU Affero General Public License v3.0](LICENCE).
 
-> [!NOTE]
-> If you have any questions reach out via the [community support channels](https://docs.overture.bio/community/support) or email us at [contact@overture.bio](mailto:contact@overture.bio) we are happy to provide support.
-
-## Future Releases
-
-We're actively developing enhanced data visualization capabilities for Arranger, including interactive charts. This will extend the current search and filtering functionality with visual representations of data.
-
-![Arranger Charts](/apps/stage/public/docs/images/charts.png)
-
-> [!IMPORTANT]
-> This is a mockup of features currently under development and subject to change.
-
-## Windows Support
-
-Prelude is designed for Linux/macOS environments. Windows users should use WSL2:
-
-1. Install [WSL2 (Windows Subsystem for Linux)](https://learn.microsoft.com/en-us/windows/wsl/install)
-2. Use Ubuntu or another Linux distribution within WSL2
-3. Run all Prelude commands from the Bash terminal in your WSL2 environment
-4. Install Docker Desktop with WSL2 integration enabled
-
-WSL2 provides full Linux compatibility, allowing you to run Prelude without modification.
-
-## Support
-
-Questions? Reach out via our [community support channels](https://docs.overture.bio/community/support) or email us at [contact@overture.bio](mailto:contact@overture.bio).
+The portal is built on [Stage](https://github.com/overture-stack/stage), the web portal of the [Overture](https://www.overture.bio/) platform.

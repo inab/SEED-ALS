@@ -46,7 +46,7 @@ const Footer = () => {
 					/>
 				</a>
 				<a
-					href="https://github.com/inab/SEED-ALS/tree/TechBioLab"
+					href="https://github.com/inab/SEED-ALS/tree/main"
 					target="_blank"
 					rel="noopener noreferrer"
 					css={(theme: typeof defaultTheme) => css`
